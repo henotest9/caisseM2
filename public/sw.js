@@ -1,4 +1,4 @@
-const CACHE_NAME = "caisse-static-v1";
+const CACHE_NAME = "caisse-static-v2";
 const PRECACHE_URLS = [
   "/offline.html",
   "/icons/icon-192.png",

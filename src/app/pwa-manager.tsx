@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
 
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -33,6 +34,7 @@ const isIosDevice = () =>
 const serverFalseSnapshot = () => false;
 
 export default function PwaManager() {
+  const pathname = usePathname();
   const [installPrompt, setInstallPrompt] =
     useState<InstallPromptEvent | null>(null);
   const [isDismissed, setIsDismissed] = useState(false);
@@ -97,7 +99,9 @@ export default function PwaManager() {
     }
   }
 
+  // Proposée seulement à la connexion, pour ne jamais couvrir la navigation.
   if (
+    pathname !== "/auth" ||
     isInstalled ||
     isDismissed ||
     (!isIos && !installPrompt && !installError)
@@ -108,20 +112,20 @@ export default function PwaManager() {
   return (
     <aside
       aria-label="Installation de l’application"
-      className="fixed inset-x-3 bottom-3 z-[60] mx-auto flex max-w-lg items-start justify-between gap-3 rounded-2xl border border-[#dce5dc] bg-white p-4 text-[#172a21] shadow-xl"
+      className="mx-4 mb-[max(1rem,env(safe-area-inset-bottom))] flex items-start justify-between gap-3 rounded-carte bg-white p-4 text-encre sm:mx-auto sm:w-full sm:max-w-md"
       role="status"
     >
       <div>
-        <p className="text-sm font-semibold">Installer Caisse de promotion</p>
+        <p className="text-sm font-medium">Installer Caisse de promotion</p>
         {isIos ? (
-          <p className="mt-1 text-xs leading-5 text-[#52665a]">
+          <p className="mt-1 text-xs leading-5 text-gris">
             Dans Safari, touche Partager, puis « Sur l’écran d’accueil ».
           </p>
         ) : installError ? (
-          <p className="mt-1 text-xs leading-5 text-red-700">{installError}</p>
+          <p className="mt-1 text-xs leading-5 text-alerte-encre">{installError}</p>
         ) : (
           <button
-            className="mt-2 min-h-9 rounded-lg bg-[#176b4a] px-3 text-xs font-semibold text-white hover:bg-[#12583d]"
+            className="mt-2 min-h-11 rounded-full bg-encre px-5 text-sm font-medium text-miel"
             onClick={() => void installApp()}
             type="button"
           >
@@ -131,7 +135,7 @@ export default function PwaManager() {
       </div>
       <button
         aria-label="Fermer le message d’installation"
-        className="grid size-8 shrink-0 place-items-center rounded-lg text-lg text-[#718176] hover:bg-[#f2f5f1]"
+        className="grid size-11 shrink-0 place-items-center rounded-full text-lg text-gris hover:bg-papier"
         onClick={() => setIsDismissed(true)}
         type="button"
       >

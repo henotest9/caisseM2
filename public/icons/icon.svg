@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#176b4a"/>
+  <rect width="512" height="512" fill="#0a0a0a"/>
   <path
     d="M354 157c-27-31-68-49-115-49-86 0-151 65-151 148s65 148 151 148c47 0 88-18 115-49"
     fill="none"
-    stroke="#fff"
+    stroke="#f6cf6b"
     stroke-linecap="round"
     stroke-width="52"
   />
