@@ -1,26 +1,180 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-encre: #0a0a0a;
+  --color-nuit: #1f1f1f;
+  --color-papier: #eeeeee;
+  --color-fusain: #2b2b2b;
+  --color-ardoise: #404040;
+  --color-gravier: #7a7a7a;
+  --color-trait: #e2e2e2;
+  --color-gris: #565656;
+  --color-brume: #bdbdbd;
+  --color-miel: #f6cf6b;
+  --color-miel-fonce: #dda32a;
+  --color-alerte: #ffdcd7;
+  --color-alerte-encre: #8f1220;
+  --color-alerte-clair: #ff9d92;
+
+  /* Une carte posée à 16px du bord d’un bloc suit exactement sa courbe : 44 − 16 = 28. */
+  --radius-bloc: 2.75rem;
+  --radius-carte: 1.75rem;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-onest);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* Hachures : versement enregistré mais pas encore signé par les deux personnes. */
+@utility hachures {
+  background-image: repeating-linear-gradient(
+    115deg,
+    var(--color-encre) 0 2px,
+    var(--color-miel) 2px 6px
+  );
+}
+
+:root {
+  --courbe: cubic-bezier(0.22, 1, 0.36, 1);
+  color-scheme: light;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-papier);
+  color: var(--color-encre);
+}
+
+button:not(:disabled),
+select:not(:disabled) {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-miel-fonce);
+  outline-offset: 2px;
+}
+
+/* Un champ s’active au simple toucher : contour fin, pour rester discret. */
+input:focus-visible {
+  outline: 1px solid var(--color-gris);
+  outline-offset: 0;
+}
+
+/* La page reste en place derrière un panneau ouvert. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+button,
+a {
+  transition: scale 150ms var(--courbe), background-color 200ms, color 200ms, opacity 200ms;
+}
+
+button:not(:disabled):active,
+a:active {
+  scale: 0.97;
+}
+
+/* Écrans et listes : une montée courte à l’arrivée. */
+.entree {
+  animation: monter 320ms var(--courbe) backwards;
+}
+
+.cascade > * {
+  animation: monter 360ms var(--courbe) backwards;
+  animation-delay: 200ms;
+}
+
+.cascade > :nth-child(1) { animation-delay: 0ms; }
+.cascade > :nth-child(2) { animation-delay: 40ms; }
+.cascade > :nth-child(3) { animation-delay: 80ms; }
+.cascade > :nth-child(4) { animation-delay: 120ms; }
+.cascade > :nth-child(5) { animation-delay: 160ms; }
+
+.surgir {
+  animation: monter 260ms var(--courbe) backwards;
+}
+
+@keyframes monter {
+  from { opacity: 0; translate: 0 0.75rem; }
+}
+
+/* Argent : la barre, les cercles et les coches se remplissent. */
+.remplir {
+  animation: remplir 500ms var(--courbe) backwards;
+}
+
+.arc {
+  animation: arc 500ms var(--courbe) 100ms backwards;
+}
+
+.tracer {
+  stroke-dasharray: 1;
+  animation: tracer 300ms var(--courbe) 120ms backwards;
+}
+
+@keyframes remplir {
+  from { clip-path: inset(0 100% 0 0); }
+}
+
+@keyframes arc {
+  from { stroke-dasharray: 0 100; }
+}
+
+@keyframes tracer {
+  from { stroke-dashoffset: 1; }
+}
+
+/* Panneaux : ils montent du bas et redescendent à la fermeture. */
+.panneau-entree {
+  animation: panneau 380ms var(--courbe);
+}
+
+.panneau-sortie {
+  animation: panneau-descente 220ms var(--courbe) forwards;
+}
+
+.panneau-entree::backdrop {
+  animation: voile 300ms var(--courbe);
+}
+
+.panneau-sortie::backdrop {
+  animation: voile-sortie 220ms var(--courbe) forwards;
+}
+
+@keyframes panneau {
+  from { translate: 0 100%; }
+}
+
+@keyframes voile {
+  from { opacity: 0; }
+}
+
+/* Noms distincts de l’entrée : avec le même nom, le navigateur ne relance pas l’animation. */
+@keyframes panneau-descente {
+  to { translate: 0 100%; }
+}
+
+@keyframes voile-sortie {
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-delay: 0s !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237a7a7a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 0.75rem center;
+  background-repeat: no-repeat;
+  background-size: 1.125rem;
+  padding-right: 2.1rem;
+  text-overflow: ellipsis;
 }

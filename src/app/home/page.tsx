@@ -1,5 +1,10 @@
-import Dashboard from "./dashboard";
+import { Suspense } from "react";
+import Dashboard, { DashboardLoading } from "./dashboard";
 
 export default function HomePage() {
-  return <Dashboard />;
+  return (
+    <Suspense fallback={<DashboardLoading />}>
+      <Dashboard />
+    </Suspense>
+  );
 }

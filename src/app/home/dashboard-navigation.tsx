@@ -1,28 +1,57 @@
-import type { DashboardTab } from "@/components/dashboard/types";
+import type { Vue } from "@/components/dashboard/types";
+import { Icon } from "@/components/ui";
 
-type Props = {
-  activeTab: DashboardTab;
-  tabs: { id: DashboardTab; label: string; count?: number }[];
-  onChange: (tab: DashboardTab) => void;
-};
+const items: { id: Vue; label: string }[] = [
+  { id: "accueil", label: "Accueil" },
+  { id: "versements", label: "Versements" },
+  { id: "cotisations", label: "Cotisations" },
+];
 
-export default function DashboardNavigation({ activeTab, tabs, onChange }: Props) {
+type Props = { vue: Vue; onChange: (vue: Vue) => void };
+
+/** Téléphone : seul l’onglet actif montre son nom. */
+export function BottomNavigation({ vue, onChange }: Props) {
   return (
-    <nav aria-label="Navigation du tableau de bord" className="flex gap-2 overflow-x-auto pb-2">
-      {tabs.map((tab) => (
+    <nav aria-label="Navigation principale" className="flex gap-1 rounded-full bg-ardoise p-1">
+      {items.map((item) => {
+        const active = item.id === vue;
+        return (
+          <button
+            aria-current={active ? "page" : undefined}
+            className={`flex h-14 items-center rounded-full px-4.5 ${
+              active ? "bg-encre font-medium text-miel" : "text-white"
+            }`}
+            key={item.id}
+            onClick={() => onChange(item.id)}
+            type="button"
+          >
+            <Icon name={item.id} />
+            <span
+              className={`grid transition-[grid-template-columns,opacity] duration-200 ease-out ${
+                active ? "grid-cols-[1fr]" : "grid-cols-[0fr] opacity-0"
+              }`}
+            >
+              <span className="overflow-hidden whitespace-nowrap"><span className="px-2">{item.label}</span></span>
+            </span>
+          </button>
+        );
+      })}
+    </nav>
+  );
+}
+
+export function TopNavigation({ vue, onChange }: Props) {
+  return (
+    <nav aria-label="Navigation principale" className="flex rounded-full bg-papier p-1">
+      {items.map((item) => (
         <button
-          key={tab.id}
-          aria-current={activeTab === tab.id ? "page" : undefined}
-          className={`min-h-11 shrink-0 rounded-xl px-4 text-sm font-semibold transition ${
-            activeTab === tab.id
-              ? "bg-[#176b4a] text-white shadow-sm"
-              : "border border-[#e1e8e0] bg-white text-[#52665a] hover:border-[#b8cdbd]"
-          }`}
-          onClick={() => onChange(tab.id)}
+          aria-current={item.id === vue ? "page" : undefined}
+          className={`min-h-12 rounded-full px-5 ${item.id === vue ? "bg-encre text-miel" : "text-gris hover:text-encre"}`}
+          key={item.id}
+          onClick={() => onChange(item.id)}
           type="button"
         >
-          {tab.label}
-          {tab.count !== undefined && <span className="ml-2 opacity-70">{tab.count}</span>}
+          {item.label}
         </button>
       ))}
     </nav>

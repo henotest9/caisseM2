@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import type { FormEvent } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { field, primaryButton } from "@/components/styles";
+import { ErrorMessage } from "@/components/ui";
 import { supabase } from "@/lib/supabase/client";
 
 type AuthMode = "login" | "signup";
@@ -59,13 +60,11 @@ export default function AuthPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
-  const [statusMessage, setStatusMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorMessage("");
-    setStatusMessage("");
     setIsSubmitting(true);
 
     try {
@@ -93,7 +92,7 @@ export default function AuthPage() {
               "Compte créé, mais la déconnexion automatique a échoué. Ferme ta session puis attends l’approbation de l’administrateur.",
             );
           } else {
-            router.replace("/attente");
+            leaveTo("/attente");
           }
         } else {
           setErrorMessage(
@@ -130,9 +129,9 @@ export default function AuthPage() {
             scope: "local",
           });
           if (signOutError) throw new Error(signOutError.message);
-          router.replace("/attente");
+          leaveTo("/attente");
         } else {
-          router.replace("/home");
+          leaveTo("/home");
         }
       }
     } catch (error) {
@@ -142,171 +141,121 @@ export default function AuthPage() {
     }
   }
 
+  // Next.js garde l’état de cette page : le mot de passe ne doit pas y rester.
+  function leaveTo(path: "/attente" | "/home") {
+    setPassword("");
+    setShowPassword(false);
+    router.replace(path);
+  }
+
   function changeMode(nextMode: AuthMode) {
     setMode(nextMode);
     setShowPassword(false);
     setErrorMessage("");
-    setStatusMessage("");
   }
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-[#f4f6f1] px-4 py-8 text-[#172a21] sm:px-8">
-      <div className="w-full max-w-md">
-        <header className="mb-6 flex w-full items-center justify-center">
-          <Link href="/auth" className="flex items-center gap-3">
-          </Link>
-        </header>
+    <main className="flex flex-1 flex-col lg:grid lg:grid-cols-2">
+      <header className="rounded-b-bloc bg-encre px-5 pt-14 pb-10 text-white lg:m-2 lg:flex lg:rounded-t-bloc lg:flex-col lg:justify-end lg:p-14">
+        <div className="mx-auto w-full max-w-md lg:mx-0">
+          <p className="font-light text-brume">Promotion M2</p>
+          <p className="mt-1 text-5xl leading-[1.05] font-light tracking-tight lg:text-7xl">Caisse de promotion</p>
+          <p className="mt-4 text-lg font-light text-brume">Tes cotisations, mois par mois</p>
+        </div>
+      </header>
 
-        <section className="w-full">
-          <div className="rounded-2xl border border-[#e4e9e2] bg-white p-5 shadow-sm sm:p-7">
-            <div>
-              <p className="text-xs font-medium uppercase tracking-[0.12em] text-[#718176]">
-                Promotion M2
-              </p>
-              <h1 className="mt-2 text-2xl font-semibold tracking-tight">
-                {mode === "login" ? "Connexion" : "Créer un compte"}
-              </h1>
-              <p className="mt-1 text-sm leading-6 text-[#68796e]">
-                {mode === "login"
-                  ? "Accède à la caisse de la promotion."
-                  : "Utilise ton nom et ton adresse e-mail."}
-              </p>
-            </div>
+      <section className="entree flex-1 px-4 py-8 lg:grid lg:place-items-center">
+        <div className="mx-auto w-full max-w-md">
+          <h1 className="pl-1 text-2xl font-light">
+            {mode === "login" ? "Connexion" : "Créer un compte"}
+          </h1>
 
-            <div className="mt-5 grid grid-cols-2 rounded-xl bg-[#f2f5f1] p-1">
+          <div className="mt-5 grid grid-cols-2 rounded-full bg-white p-1">
+            {(["login", "signup"] as const).map((value) => (
               <button
+                aria-pressed={mode === value}
+                className={`min-h-12 rounded-full px-3 ${mode === value ? "bg-encre text-miel" : "text-gris"}`}
+                key={value}
+                onClick={() => changeMode(value)}
                 type="button"
-                onClick={() => changeMode("login")}
-                aria-pressed={mode === "login"}
-                className={`min-h-11 rounded-lg px-3 text-sm font-semibold transition ${
-                  mode === "login"
-                    ? "bg-white text-[#176b4a] shadow-sm"
-                    : "text-[#718176] hover:text-[#172a21]"
-                }`}
               >
-                Connexion
+                {value === "login" ? "Connexion" : "Inscription"}
               </button>
-              <button
-                type="button"
-                onClick={() => changeMode("signup")}
-                aria-pressed={mode === "signup"}
-                className={`min-h-11 rounded-lg px-3 text-sm font-semibold transition ${
-                  mode === "signup"
-                    ? "bg-white text-[#176b4a] shadow-sm"
-                    : "text-[#718176] hover:text-[#172a21]"
-                }`}
-              >
-                Inscription
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-              {mode === "signup" && (
-                <label className="block">
-                  <span className="mb-2 block text-sm font-medium">
-                    Nom complet
-                  </span>
-                  <input
-                    autoComplete="name"
-                    className="min-h-12 w-full rounded-xl border border-[#dce5dc] bg-white px-4 text-base outline-none transition placeholder:text-[#9aa89f] focus:border-[#30875f] focus:ring-4 focus:ring-[#30875f]/10"
-                    maxLength={100}
-                    onChange={(event) => setName(event.target.value)}
-                    placeholder="Ex. Amina Kalala"
-                    required
-                    value={name}
-                  />
-                </label>
-              )}
-
-              <label className="block">
-                <span className="mb-2 block text-sm font-medium">
-                  Adresse e-mail
-                </span>
-                <input
-                  autoComplete="email"
-                  className="min-h-12 w-full rounded-xl border border-[#dce5dc] bg-white px-4 text-base outline-none transition placeholder:text-[#9aa89f] focus:border-[#30875f] focus:ring-4 focus:ring-[#30875f]/10"
-                  onChange={(event) => setEmail(event.target.value)}
-                  placeholder="nom@exemple.com"
-                  required
-                  type="email"
-                  value={email}
-                />
-              </label>
-
-              <div>
-                <label
-                  className="mb-2 block text-sm font-medium"
-                  htmlFor="password"
-                >
-                  Mot de passe
-                </label>
-                <span className="relative block">
-                  <input
-                    id="password"
-                    autoComplete={
-                      mode === "login" ? "current-password" : "new-password"
-                    }
-                    className="min-h-12 w-full rounded-xl border border-[#dce5dc] bg-white px-4 pr-20 text-base outline-none transition placeholder:text-[#9aa89f] focus:border-[#30875f] focus:ring-4 focus:ring-[#30875f]/10"
-                    minLength={8}
-                    onChange={(event) => setPassword(event.target.value)}
-                    placeholder={
-                      mode === "signup" ? "8 caractères minimum" : "Mot de passe"
-                    }
-                    required
-                    type={showPassword ? "text" : "password"}
-                    value={password}
-                  />
-                  <button
-                    aria-label={
-                      showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"
-                    }
-                    aria-pressed={showPassword}
-                    className="absolute inset-y-0 right-3 text-xs font-semibold text-[#176b4a]"
-                    onClick={() => setShowPassword((current) => !current)}
-                    type="button"
-                  >
-                    {showPassword ? "Masquer" : "Afficher"}
-                  </button>
-                </span>
-              </div>
-
-              {(errorMessage || statusMessage) && (
-                <p
-                  aria-live="polite"
-                  className={`rounded-xl px-4 py-3 text-sm leading-6 ${
-                    errorMessage
-                      ? "bg-red-50 text-red-700"
-                      : "bg-[#edf8f0] text-[#176b4a]"
-                  }`}
-                  role={errorMessage ? "alert" : "status"}
-                >
-                  {errorMessage || statusMessage}
-                </p>
-              )}
-
-              <button
-                className="flex min-h-12 w-full items-center justify-center rounded-xl bg-[#176b4a] px-5 text-base font-semibold text-white transition hover:bg-[#12583d] focus:outline-none focus:ring-4 focus:ring-[#176b4a]/20 disabled:cursor-not-allowed disabled:opacity-60"
-                disabled={isSubmitting}
-                type="submit"
-              >
-                {isSubmitting
-                  ? "Patiente un instant…"
-                  : mode === "login"
-                    ? "Se connecter"
-                    : "Créer mon compte"}
-              </button>
-            </form>
-
-            {mode === "signup" && (
-              <p className="mt-4 text-center text-xs leading-5 text-[#87948b]">
-            
-              </p>
-            )}
+            ))}
           </div>
 
-    
-        </section>
-      </div>
+          <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
+            {mode === "signup" && (
+              <label className="block">
+                <span className="pl-1 text-sm">Nom complet</span>
+                <input
+                  autoComplete="name"
+                  className={field}
+                  maxLength={100}
+                  onChange={(event) => setName(event.target.value)}
+                  placeholder="Ex. Amina Kalala"
+                  required
+                  value={name}
+                />
+              </label>
+            )}
+            <label className="block">
+              <span className="pl-1 text-sm">Adresse e-mail</span>
+              <input
+                autoComplete="email"
+                className={field}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder="nom@exemple.com"
+                required
+                type="email"
+                value={email}
+              />
+            </label>
+            <div>
+              <label className="pl-1 text-sm" htmlFor="password">
+                Mot de passe
+              </label>
+              <span className="relative block">
+                <input
+                  autoComplete={mode === "login" ? "current-password" : "new-password"}
+                  className={`${field} pr-24!`}
+                  id="password"
+                  minLength={8}
+                  onChange={(event) => setPassword(event.target.value)}
+                  placeholder={mode === "signup" ? "8 caractères minimum" : undefined}
+                  required
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                />
+                <button
+                  aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                  aria-pressed={showPassword}
+                  className="absolute inset-y-0 right-2 rounded-full px-3 text-sm"
+                  onClick={() => setShowPassword((current) => !current)}
+                  type="button"
+                >
+                  {showPassword ? "Masquer" : "Afficher"}
+                </button>
+              </span>
+            </div>
+
+            {errorMessage && <ErrorMessage>{errorMessage}</ErrorMessage>}
+
+            <button className={`${primaryButton} w-full`} disabled={isSubmitting} type="submit">
+              {isSubmitting
+                ? "Patiente un instant…"
+                : mode === "login"
+                  ? "Se connecter"
+                  : "Créer mon compte"}
+            </button>
+          </form>
+          {mode === "signup" && (
+            <p className="mt-4 px-1 text-sm font-light text-gris">
+              Un administrateur approuvera ton compte avant ta première connexion.
+            </p>
+          )}
+        </div>
+      </section>
     </main>
   );
 }

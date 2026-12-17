@@ -7,14 +7,7 @@ export type Profile = Pick<
   "id" | "name" | "role" | "approuve"
 >;
 export type Currency = Cotisation["devise"];
-export type DashboardTab = "overview" | "members" | "cotisations";
-
-export type MemberProgress = {
-  currentPaid: number;
-  currentRemaining: number;
-  totalRemaining: number;
-  advance: number;
-};
+export type Vue = "accueil" | "versements" | "cotisations";
 
 export function isCotisationApproved(cotisation: Cotisation) {
   return (
@@ -66,12 +59,14 @@ export function toCdfCents(cotisation: Cotisation) {
   );
 }
 
-export function formatMoney(value: number, currency: Currency = "CDF") {
-  const formatted = new Intl.NumberFormat("fr-FR", {
-    maximumFractionDigits: 2,
-  }).format(value);
+export function formatNumber(value: number) {
+  return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(
+    value,
+  );
+}
 
-  return `${formatted} ${currency}`;
+export function formatMoney(value: number, currency: Currency = "CDF") {
+  return `${formatNumber(value)}\u00a0${currency}`;
 }
 
 export function formatDepositDate(value: string) {
@@ -99,19 +94,48 @@ export function getContributionMonthOptions(
   const startIndex = getMonthIndex(CONTRIBUTION_START_MONTH);
   const lastIndex = Math.max(startIndex, getMonthIndex(lastMonth));
 
-  return Array.from({ length: lastIndex - startIndex + 1 }, (_, offset) => {
-    const monthIndex = startIndex + offset;
-    const year = Math.floor(monthIndex / 12);
-    const month = String((monthIndex % 12) + 1).padStart(2, "0");
-    return `${year}-${month}`;
-  });
+  return Array.from({ length: lastIndex - startIndex + 1 }, (_, offset) =>
+    getMonthValue(startIndex + offset),
+  );
 }
 
-export function getMemberProgress(
-  member: Member,
+export function getMonthValue(monthIndex: number) {
+  const year = Math.floor(monthIndex / 12);
+  const month = String((monthIndex % 12) + 1).padStart(2, "0");
+  return `${year}-${month}`;
+}
+
+export function formatMonthShort(value: string) {
+  const [year, month] = value.split("-").map(Number);
+  const label = new Intl.DateTimeFormat("fr-FR", { month: "short" }).format(
+    new Date(year, month - 1, 1),
+  );
+  return capitalize(label);
+}
+
+export function formatMonthName(value: string) {
+  return formatMonthLabel(value).split(" ")[0];
+}
+
+/** « de mars », « d’avril » */
+export function deMois(value: string) {
+  const name = formatMonthName(value);
+  return /^[aeiouhéè]/i.test(name) ? `d’${name}` : `de ${name}`;
+}
+
+export function capitalize(value: string) {
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+/**
+ * Répartit les versements approuvés d’un membre, en centimes de CDF : chaque
+ * dépôt règle son mois, puis l’excédent passe aux mois suivants et devient une
+ * avance au-delà du mois courant.
+ */
+export function repartirCotisations(
   cotisations: Cotisation[],
   currentMonth: number,
-): MemberProgress {
+) {
   const firstMonth = getMonthIndex(getFirstContributionMonth());
   const months = Array.from(
     { length: Math.max(0, currentMonth - firstMonth + 1) },
@@ -122,7 +146,6 @@ export function getMemberProgress(
     }),
   );
   const memberCotisations = cotisations
-    .filter((cotisation) => cotisation.membre_id === member.id)
     .slice()
     .sort((left, right) => left.date_depot.localeCompare(right.date_depot));
 
@@ -155,15 +178,7 @@ export function getMemberProgress(
     if (remainingAmount > 0 && monthIndex < 0) advance += remainingAmount;
   }
 
-  const current = months.find((month) => month.month === currentMonth);
-
-  return {
-    currentPaid: (current?.paid ?? 0) / 100,
-    currentRemaining: (current?.remaining ?? MONTHLY_TARGET_CENTS) / 100,
-    totalRemaining:
-      months.reduce((total, month) => total + month.remaining, 0) / 100,
-    advance: advance / 100,
-  };
+  return { months, advance };
 }
 
 export function roleLabel(role: UserRole) {

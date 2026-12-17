@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { roleLabel } from "@/components/dashboard/types";
 import AdminUserRow from "@/app/admin/admin-user-row";
+import { primaryButton, roundButton } from "@/components/styles";
+import { ErrorMessage, Icon } from "@/components/ui";
 import { supabase } from "@/lib/supabase/client";
 import type { Database, UserRole } from "@/lib/supabase/database.types";
 
@@ -88,7 +90,7 @@ export default function AdminUsers() {
         delete next[user.id];
         return next;
       });
-      setNotice(`Le rôle de ${user.name} est maintenant « ${roleLabel(role)} ».`);
+      setNotice(`Le rôle de ${user.name} est maintenant « ${roleLabel(role)} »`);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Impossible de modifier ce rôle.");
     } finally {
@@ -104,7 +106,7 @@ export default function AdminUsers() {
       const { error: rpcError } = await supabase.rpc("approuver_utilisateur", { p_utilisateur_id: user.id });
       if (rpcError) throw new Error(rpcError.message);
       setUsers((current) => current.map((item) => item.id === user.id ? { ...item, approuve: true } : item));
-      setNotice(`Le compte de ${user.name} est maintenant approuvé.`);
+      setNotice(`Le compte de ${user.name} est maintenant approuvé`);
     } catch (caught) {
       setError(caught instanceof Error ? `Impossible d’approuver ce compte : ${caught.message}` : "Impossible d’approuver ce compte.");
     } finally {
@@ -114,61 +116,71 @@ export default function AdminUsers() {
 
   if (loading || !authorized) {
     return (
-      <main className="grid min-h-dvh place-items-center bg-[#fafaf9] px-4 py-8 text-[#202923]">
-        <section className="w-full max-w-sm text-center">
-          <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#78837b]">Caisse de promotion</p>
-          <h1 className="mt-3 text-xl font-semibold">{loading ? "Vérification de l’accès…" : "Accès réservé"}</h1>
-          {!loading && (
-            <>
-              <p className="mt-2 text-sm leading-6 text-[#68736b]">{error || "Cette page est réservée aux administrateurs approuvés."}</p>
-              <Link className="mt-5 inline-flex min-h-10 items-center text-sm font-medium text-[#176b4a] hover:underline" href="/home">Retour au tableau de bord</Link>
-            </>
-          )}
-        </section>
+      <main className="grid min-h-dvh place-items-center px-4 py-8">
+        {loading ? (
+          <p className="font-light text-gris" role="status">Vérification de l’accès…</p>
+        ) : (
+          <section className="w-full max-w-md rounded-bloc bg-white p-7 text-center">
+            <h1 className="text-2xl font-light">Accès réservé</h1>
+            <p className="mt-3 font-light text-gris">{error || "Cette page est réservée aux administrateurs approuvés."}</p>
+            <Link className={`${primaryButton} mt-6 w-full`} href="/home">Retour à la caisse</Link>
+          </section>
+        )}
       </main>
     );
   }
 
   const adminCount = users.filter((user) => user.role === "admin").length;
-  const pendingCount = users.filter((user) => !user.approuve).length;
-  const sorted = [...users].sort((left, right) =>
-    Number(left.approuve) - Number(right.approuve) || left.name.localeCompare(right.name, "fr"),
+  const sorted = [...users].sort((left, right) => left.name.localeCompare(right.name, "fr"));
+  const pending = sorted.filter((user) => !user.approuve);
+  const approved = sorted.filter((user) => user.approuve);
+
+  const list = (items: AdminUser[]) => (
+    <ul className="cascade mt-3 space-y-2">
+      {items.map((user) => (
+        <AdminUserRow
+          adminCount={adminCount}
+          currentUserId={currentUserId}
+          key={user.id}
+          onApprove={() => void approveUser(user)}
+          onRoleChange={(role) => setDraftRoles((current) => ({ ...current, [user.id]: role }))}
+          onSave={() => void saveRole(user)}
+          roleOptions={roleOptions}
+          saving={savingId !== null}
+          selectedRole={draftRoles[user.id] ?? user.role}
+          user={user}
+        />
+      ))}
+    </ul>
   );
 
   return (
-    <main className="min-h-dvh bg-[#fafaf9] px-4 py-5 text-[#202923] sm:px-7 sm:py-8">
-      <header className="mx-auto flex w-full max-w-3xl items-center justify-between gap-3 border-b border-[#e7e9e6] pb-4">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#78837b]">Administration</p>
-          <h1 className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl">Utilisateurs</h1>
-        </div>
-        <Link className="min-h-10 px-2 py-2 text-sm font-medium text-[#176b4a] hover:underline" href="/home">Retour</Link>
+    <main className="entree flex min-h-dvh flex-col">
+      <header className="mx-auto flex w-full max-w-4xl items-center justify-between px-4 py-5">
+        <Link aria-label="Retour à la caisse" className={`${roundButton} bg-white`} href="/home">
+          <Icon name="retour" />
+        </Link>
+        <h1 className="text-lg">Utilisateurs</h1>
+        <span className="size-14" />
       </header>
-      <section className="mx-auto mt-5 w-full max-w-3xl">
-        {error && <p aria-live="polite" className="mb-4 border-l-2 border-red-500 bg-white px-3 py-2 text-sm text-red-700" role="alert">{error}</p>}
-        {notice && <p aria-live="polite" className="mb-4 border-l-2 border-[#176b4a] bg-white px-3 py-2 text-sm text-[#176b4a]" role="status">{notice}</p>}
-        <div className="border-y border-[#e7e9e6] bg-white">
-          <div className="border-b border-[#e7e9e6] px-4 py-3 text-sm text-[#68736b]">
-            {users.length} utilisateur{users.length === 1 ? "" : "s"} · {pendingCount} en attente d’approbation
+      <div className="flex-1 rounded-t-bloc bg-encre pb-12 text-white">
+        <div className="mx-auto max-w-4xl px-4 pt-6">
+          <div aria-live="polite" className="space-y-3">
+            {error && <ErrorMessage>{error}</ErrorMessage>}
+            {notice && <p className="surgir rounded-carte bg-miel px-5 py-3 text-encre">{notice}</p>}
           </div>
-          {sorted.length === 0 ? (
-            <p className="px-4 py-8 text-center text-sm text-[#78837b]">Aucun utilisateur.</p>
-          ) : sorted.map((user) => (
-            <AdminUserRow
-              key={user.id}
-              user={user}
-              currentUserId={currentUserId}
-              selectedRole={draftRoles[user.id] ?? user.role}
-              saving={savingId === user.id || savingId !== null}
-              adminCount={adminCount}
-              roleOptions={roleOptions}
-              onRoleChange={(role) => setDraftRoles((current) => ({ ...current, [user.id]: role }))}
-              onSave={() => void saveRole(user)}
-              onApprove={() => void approveUser(user)}
-            />
-          ))}
+          {pending.length > 0 && (
+            <section className="mt-3 mb-8">
+              <h2 className="text-lg">En attente d’approbation ({pending.length})</h2>
+              {list(pending)}
+            </section>
+          )}
+          <section className="mt-3">
+            <h2 className="text-lg">Comptes approuvés ({approved.length})</h2>
+            {list(approved)}
+          </section>
         </div>
-      </section>
+      </div>
     </main>
   );
 }
